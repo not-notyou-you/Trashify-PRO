@@ -16,12 +16,13 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-NEUTRAL = '#e8ede9'
+# Warna tema sebelum ada sampah yang terdeteksi.
+NEUTRAL = '#ffffff'
 
 # Warna mengikuti warna tempat sampah: hijau organik, kuning anorganik, merah B3.
 CATEGORIES = {
     'organik': {
-        'title': 'Organic', 'label': 'Organik', 'color': '#4ade80', 'photo': 'photo/organik.png',
+        'title': 'Organic', 'label': 'Organik', 'color': '#00ff00', 'photo': 'photo/organik.png',
         'examples': ['Food scraps', 'Leaves', 'Wood'],
         'guide_title': 'Usually compostable',
         'guide': ['Remove plastic, stickers and other non-organic parts',
@@ -29,7 +30,7 @@ CATEGORIES = {
                   'Keep it apart from dry recyclables'],
     },
     'anorganik': {
-        'title': 'Inorganic', 'label': 'Anorganik', 'color': '#facc15', 'photo': 'photo/anorganik.png',
+        'title': 'Inorganic', 'label': 'Anorganik', 'color': '#ffff00', 'photo': 'photo/anorganik.png',
         'examples': ['Plastic', 'Metal', 'Glass'],
         'guide_title': 'Often recyclable',
         'guide': ['Empty, rinse and dry it first',
@@ -37,7 +38,7 @@ CATEGORIES = {
                   'Check what your local waste bank or recycler accepts'],
     },
     'B3': {
-        'title': 'Hazardous', 'label': 'B3', 'color': '#f87171', 'photo': 'photo/b3.png',
+        'title': 'Hazardous', 'label': 'B3', 'color': '#ff0000', 'photo': 'photo/b3.png',
         'examples': ['Batteries', 'Electronics', 'Chemicals', 'Medical waste'],
         'guide_title': 'Needs special handling',
         'guide': ['Do not mix it with household waste, burn it or pour it down a drain',
@@ -48,6 +49,15 @@ CATEGORIES = {
 
 if 'prediction_result' not in st.session_state:
     st.session_state.prediction_result = None
+# Kategori terakhir yang terdeteksi. Menentukan warna dan glow seluruh app, dan
+# tetap tersimpan saat pengguna mengganti gambar atau menu.
+if 'last_category' not in st.session_state:
+    st.session_state.last_category = None
+
+
+def accent_color():
+    last = st.session_state.last_category
+    return CATEGORIES[last]['color'] if last else NEUTRAL
 
 
 def html(markup):
@@ -55,7 +65,7 @@ def html(markup):
 
 
 def heading(icon_name, text):
-    html(f'<div class="section">{icon(icon_name, size=22)}<span>{text}</span></div>')
+    html(f'<div class="section">{icon(icon_name, accent_color(), 22)}<span>{text}</span></div>')
 
 
 def bullets(items):
@@ -63,34 +73,46 @@ def bullets(items):
 
 
 def theme_css(accent):
+    r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
+    glow = f'rgba({r}, {g}, {b}, '
     return f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap');
-.stApp {{ background: #0c100e; }}
+.stApp {{ background: radial-gradient(ellipse 90% 60% at 60% 0%, {glow}.10), transparent), #0a0a0a; }}
 [data-testid="stHeader"] {{ background: transparent; }}
-[data-testid="stSidebar"] {{ background: #131916; border-right: 1px solid #26302a; }}
+[data-testid="stSidebar"] {{ background: #101010; border-right: 1px solid {glow}.45); box-shadow: 0 0 24px {glow}.18); }}
 .block-container {{ padding-top: 3rem; max-width: 1200px; }}
-.brand {{ display: flex; align-items: center; gap: 1.1rem; padding-bottom: 1.4rem; margin-bottom: 1rem; border-bottom: 2px solid {accent}; }}
-.brand-name {{ font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 2.2rem; line-height: 1.2; color: #f4f7f5; }}
-.brand-sub {{ color: #a9b5ad; font-size: 1.05rem; margin-top: .25rem; }}
-.side-brand {{ display: flex; align-items: center; gap: .7rem; font-family: 'Orbitron', sans-serif; font-weight: 700; color: #f4f7f5; margin-bottom: 1rem; }}
-.section {{ display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 600; color: #f4f7f5; margin: .8rem 0 .4rem; }}
-.card {{ background: #151c18; border: 1px solid #26302a; border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: .8rem; color: #dbe3dd; }}
+.brand {{ display: flex; align-items: center; gap: 1.1rem; padding-bottom: 1.4rem; margin-bottom: 1rem; border-bottom: 2px solid {accent}; box-shadow: 0 14px 18px -16px {accent}; }}
+.brand > img, .side-brand > img {{ border-radius: 22%; box-shadow: 0 0 18px {glow}.6); }}
+.brand-name {{ font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 2.2rem; line-height: 1.2; color: {accent}; text-shadow: 0 0 8px {glow}.7), 0 0 26px {glow}.55); letter-spacing: 2px; }}
+.brand-status {{ font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: 1px; color: {accent}; text-shadow: 0 0 10px {glow}.7); margin-top: .5rem; }}
+.brand-sub {{ color: #b3b3b3; font-size: 1.05rem; margin-top: .25rem; }}
+.side-brand {{ display: flex; align-items: center; gap: .7rem; font-family: 'Orbitron', sans-serif; font-weight: 700; color: {accent}; text-shadow: 0 0 10px {glow}.7); margin-bottom: 1rem; }}
+.section img {{ filter: drop-shadow(0 0 5px {accent}); }}
+.section {{ display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 600; color: #ffffff; margin: .8rem 0 .4rem; }}
+.card {{ background: rgba(20, 20, 20, .9); border: 1px solid {glow}.45); box-shadow: 0 0 16px {glow}.16); border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: .8rem; color: #e0e0e0; }}
 .card ul, .card ol {{ margin: .5rem 0 0; padding-left: 1.2rem; }}
 .card li {{ margin: .25rem 0; }}
-.card-title {{ display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1.05rem; color: #f4f7f5; }}
-.muted {{ color: #a9b5ad; font-size: .9rem; }}
-.result-name {{ font-size: 1.9rem; font-weight: 700; line-height: 1.2; }}
+.card-title {{ display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1.05rem; color: #ffffff; }}
+.muted {{ color: #b3b3b3; font-size: .9rem; }}
+.card.hero {{ border: 2px solid {accent}; box-shadow: 0 0 26px {glow}.5); }}
+.hero img {{ filter: drop-shadow(0 0 8px {accent}); }}
+.hero .result-name, .hero .result-score {{ font-family: 'Orbitron', sans-serif; color: {accent}; text-shadow: 0 0 14px {glow}.65); }}
+.hero .result-score .muted {{ font-family: 'Source Sans Pro', sans-serif; text-shadow: none; }}
+.result-name {{ font-size: 1.6rem; font-weight: 700; line-height: 1.2; }}
 .result {{ display: flex; align-items: center; gap: 1rem; }}
-.result-score {{ margin-left: auto; text-align: right; font-size: 1.9rem; font-weight: 700; line-height: 1.2; }}
-.spec {{ display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #26302a; }}
+.result-score {{ margin-left: auto; text-align: right; font-size: 1.6rem; font-weight: 700; line-height: 1.2; }}
+.spec {{ display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #2c2c2c; }}
 .spec:last-child {{ border-bottom: 0; }}
-.spec span:first-child {{ color: #a9b5ad; }}
+.spec span:first-child {{ color: #b3b3b3; }}
 .spec span:last-child {{ text-align: right; }}
 .member {{ text-align: center; margin-bottom: 1.2rem; }}
-.member img, .no-photo {{ width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 2px solid #3a473f; }}
-.no-photo {{ display: inline-flex; align-items: center; justify-content: center; color: #a9b5ad; font-size: .8rem; }}
-.member-name {{ font-weight: 600; margin-top: .6rem; color: #f4f7f5; }}
-@media (max-width: 640px) {{ .brand-name {{ font-size: 1.5rem; }} .result-name, .result-score {{ font-size: 1.4rem; }} }}
+.member img, .no-photo {{ width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 2px solid {accent}; box-shadow: 0 0 18px {glow}.55); }}
+[data-testid="baseButton-primary"] {{ background: #000; color: {accent}; border: 2px solid {accent}; box-shadow: 0 0 14px {glow}.5); }}
+[data-testid="baseButton-primary"]:hover, [data-testid="baseButton-primary"]:focus {{ background: {accent}; color: {'#fff' if accent == '#ff0000' else '#000'}; border-color: {accent}; }}
+[data-testid="stFileUploaderDropzone"] {{ background: #141414; border: 1px dashed {glow}.6); }}
+.no-photo {{ display: inline-flex; align-items: center; justify-content: center; color: #b3b3b3; font-size: .8rem; }}
+.member-name {{ font-weight: 600; margin-top: .6rem; color: #ffffff; }}
+@media (max-width: 640px) {{ .brand-name {{ font-size: 1.5rem; }} .result-name, .result-score {{ font-size: 1.2rem; }} }}
 </style>"""
 
 
@@ -124,6 +146,7 @@ def analyze(image):
         st.error("Analysis failed. No result is available for this image.")
         return
     st.session_state.prediction_result = result
+    st.session_state.last_category = result['predicted_class']
     st.rerun()
 
 
@@ -140,8 +163,8 @@ def render_results(result):
     cat = CATEGORIES[key]
 
     heading('result', 'Result')
-    html(f'<div class="card" style="border-color:{cat["color"]}"><div class="result">{icon(key, cat["color"], 44)}'
-         f'<div><div class="result-name" style="color:{cat["color"]}">{cat["title"]}</div>'
+    html(f'<div class="card hero"><div class="result">{icon(key, cat["color"], 44)}'
+         f'<div><div class="result-name">{cat["title"]}</div>'
          f'<div class="muted">{cat["label"]}</div></div>'
          f'<div class="result-score">{result["confidence"]:.1%}<div class="muted" style="font-weight:400">model confidence</div></div>'
          f'</div></div>')
@@ -168,7 +191,7 @@ def render_results(result):
         template='plotly_dark',
         plot_bgcolor='rgba(0,0,0,0)',
         paper_bgcolor='rgba(0,0,0,0)',
-        font=dict(color='#dbe3dd', size=14),
+        font=dict(color='#e0e0e0', size=14),
         xaxis=dict(visible=False, range=[0, 1.15]),
         yaxis=dict(ticksuffix='  '),
         margin=dict(l=0, r=10, t=5, b=5),
@@ -188,6 +211,7 @@ def image_panel(image, caption):
     with col_reset:
         if st.button("Clear result", use_container_width=True, disabled=st.session_state.prediction_result is None):
             clear_result()
+            st.session_state.last_category = None
             st.rerun()
 
 
@@ -213,10 +237,15 @@ with st.spinner("Loading model..."):
     except Exception as e:
         print(f"Error loading model: {e}")
 
-last_result = st.session_state.prediction_result
-html(theme_css(CATEGORIES[last_result['predicted_class']]['color'] if last_result else '#3a473f'))
+last_category = st.session_state.last_category
+status = ''
+if last_category:
+    last = CATEGORIES[last_category]
+    label = last['title'] + (' (B3)' if last_category == 'B3' else '')
+    status = f'<div class="brand-status">Last detected: {label}</div>'
+html(theme_css(accent_color()))
 html(f'<div class="brand">{logo(64)}<div><div class="brand-name">Trashify Pro MAX</div>'
-     f'<div class="brand-sub">Sort waste from a photo: organic, inorganic or hazardous (B3)</div></div></div>')
+     f'<div class="brand-sub">Sort waste from a photo: organic, inorganic or hazardous (B3)</div>{status}</div></div>')
 
 if classifier is None:
     st.error("The model could not be loaded, so analysis is unavailable. Please try again later.")
