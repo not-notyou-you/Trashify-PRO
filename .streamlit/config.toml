@@ -1,0 +1,4 @@
+# Latar app selalu gelap, jadi teks harus memakai tema gelap juga.
+[theme]
+base = "dark"
+primaryColor = "#15803d"
